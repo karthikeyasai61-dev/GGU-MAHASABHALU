@@ -1,26 +1,84 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbf4e4;
+  --foreground: #2a0e12;
+  --crimson: #b3202a;
+  --maroon: #7a1424;
+  --marigold: #f6c21c;
+  --gold: #c8962e;
+  --cream: #fbf4e4;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-crimson: var(--crimson);
+  --color-maroon: var(--maroon);
+  --color-marigold: var(--marigold);
+  --color-gold: var(--gold);
+  --color-cream: var(--cream);
+  --font-sans: var(--font-inter), var(--font-anek-telugu), system-ui, sans-serif;
+  --font-telugu: var(--font-anek-telugu), var(--font-inter), sans-serif;
+  --font-telugu-title: var(--font-dhurjati), var(--font-anek-telugu), serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), var(--font-anek-telugu), system-ui, sans-serif;
+}
+
+.font-telugu {
+  font-family: var(--font-anek-telugu), var(--font-inter), sans-serif;
+}
+
+.font-telugu-title {
+  font-family: var(--font-dhurjati), var(--font-anek-telugu), serif;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.35s ease-out both;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 50s linear infinite;
+}
+
+.animate-spin-slow-reverse {
+  animation: spinSlow 50s linear infinite reverse;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }

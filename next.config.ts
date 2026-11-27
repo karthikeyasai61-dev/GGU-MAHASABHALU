@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  allowedDevOrigins: [
+    "frustrate-delouse-yam.ngrok-free.dev",
+    "*.ngrok-free.dev",
+    "*.trycloudflare.com",
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

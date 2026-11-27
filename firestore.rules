@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function isStaff() {
+      return isSignedIn() && (
+        request.auth.token.role in ['admin', 'volunteer'] ||
+        exists(/databases/$(database)/documents/staff/$(request.auth.token.email))
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        (exists(/databases/$(database)/documents/staff/$(request.auth.token.email)) &&
+         get(/databases/$(database)/documents/staff/$(request.auth.token.email)).data.role == 'admin')
+      );
+    }
+
+    // Public clients can never read or write registrations directly;
+    // registrations are created and looked up through Next.js server routes.
+    match /registrations/{code} {
+      allow get: if isStaff();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Photos stored separately to keep registration docs small.
+    match /photos/{code} {
+      allow get: if isStaff();
+      allow list, create, update, delete: if false;
+    }
+
+    // Immutable attendance history: volunteers can create, nobody can update or delete.
+    match /attendance_history/{recordId} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+
+    // Append-only audit trail: strictly immutable from all clients.
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Email queue managed exclusively by server routes.
+    match /email_queue/{code} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Pre-computed summary counters for admin dashboard.
+    match /stats/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Staff allow-list (managed via Firebase Console or Admin SDK).
+    match /staff/{email} {
+      allow read: if isSignedIn() && request.auth.token.email == email;
+      allow write: if false;
+    }
+  }
+}

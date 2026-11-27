@@ -1,0 +1,16 @@
+{
+  "name": "4వ ప్రపంచ తెలుగు మహాసభలు — 4th World Telugu Mahasabhalu",
+  "short_name": "TM27",
+  "description": "Event registration, delegate pass, and offline attendance scanner for 4th World Telugu Mahasabhalu.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF4E4",
+  "theme_color": "#7A1424",
+  "icons": [
+    {
+      "src": "/logos/emblem.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect x="6" y="6" width="108" height="108" rx="20" fill="#FBF4E4" stroke="#C8962E" stroke-width="4"/>
+  <circle cx="60" cy="56" r="28" fill="#7A1424" opacity="0.1"/>
+  <text x="60" y="62" text-anchor="middle" fill="#7A1424" font-family="sans-serif" font-size="24" font-weight="800">CSP</text>
+  <text x="60" y="84" text-anchor="middle" fill="#B3202A" font-family="sans-serif" font-size="8.5" font-weight="600">SARASWATA PARISHAT</text>
+</svg>
