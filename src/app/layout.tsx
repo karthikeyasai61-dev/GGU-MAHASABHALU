@@ -40,6 +40,10 @@ export const metadata: Metadata = {
   title: `${EVENT_CONFIG.teluguTitle} | ${EVENT_CONFIG.englishTitle}`,
   description: `Official registration & delegate pass portal for ${EVENT_CONFIG.englishTitle} (${EVENT_CONFIG.teluguTitle}) on ${EVENT_CONFIG.dates.day1.dateText} & ${EVENT_CONFIG.dates.day2.dateText} at ${EVENT_CONFIG.venue.shortLine}.`,
   manifest: "/manifest.json",
+  icons: {
+    icon: "/logos/emblem.png",
+    apple: "/logos/emblem.png",
+  },
 };
 
 export const viewport: Viewport = {
