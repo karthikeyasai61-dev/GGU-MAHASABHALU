@@ -166,6 +166,7 @@ export async function POST(req: NextRequest) {
       emailStatus: reg.emailStatus,
       cardEmailSent: reg.cardEmailSent,
       downloadDates: reg.downloadDates || [],
+      attendance: reg.attendance || {},
       createdAt: reg.createdAt,
     },
     photoDataUrl,

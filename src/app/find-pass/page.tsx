@@ -47,7 +47,10 @@ export default function FindPassPage() {
       }
       if (!res.ok) throw new Error((json.error as string) || "Pass not found");
 
-      const reg = json.registration as IdCardData & { email?: string | null };
+      const reg = json.registration as IdCardData & {
+        email?: string | null;
+        attendance?: { day2?: { status: string } };
+      };
       setHasEmail(Boolean(reg.email));
       setCardData({
         code: reg.code,
@@ -58,6 +61,37 @@ export default function FindPassPage() {
         cardFromLine: reg.cardFromLine,
         photoDataUrl: String(json.photoDataUrl || ""),
       });
+
+      // Automatic Day 2 venue geolocation check-in when pass is retrieved
+      if (reg.attendance?.day2?.status !== "present" && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const res2 = await fetch("/api/attendance/self-checkin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: reg.code,
+                  token: reg.qrToken,
+                  lat: pos.coords.latitude,
+                  lng: pos.coords.longitude,
+                }),
+              });
+              if (res2.ok || res2.status === 409) {
+                setInfo(
+                  isTe
+                    ? "రెండవ రోజు హాజరు ఆటోమేటిక్‌గా నమోదైంది!"
+                    : "Day 2 Attendance automatically marked (venue location verified)!"
+                );
+              }
+            } catch {
+              // Silent if offline or outside venue
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
 
       if (sendEmail) {
         setInfo(

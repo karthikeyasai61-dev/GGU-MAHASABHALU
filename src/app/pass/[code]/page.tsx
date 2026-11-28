@@ -24,6 +24,10 @@ interface PassApiResponse {
     cardFromLine: string;
     emailStatus: string;
     cardEmailSent: boolean;
+    attendance?: {
+      day1?: { status: string };
+      day2?: { status: string };
+    };
   };
   photoDataUrl: string;
 }
@@ -42,13 +46,11 @@ function PassContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
-  const [geoCheckInMsg, setGeoCheckInMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
-    null
-  );
-  const [checkingIn, setCheckingIn] = useState(false);
+  const [day2AutoAttended, setDay2AutoAttended] = useState(false);
   const [emailState, setEmailState] = useState<string | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   const emailTriggeredRef = useRef(false);
+  const geoCheckedRef = useRef(false);
 
   useEffect(() => {
     async function load() {
@@ -167,20 +169,18 @@ function PassContent() {
     URL.revokeObjectURL(url);
   }
 
-  function handleDay2GeoCheckIn() {
-    if (!data) return;
-    if (!navigator.geolocation) {
-      setGeoCheckInMsg({
-        type: "err",
-        text: isTe
-          ? "మీ బ్రౌజర్‌లో లొకేషన్ సపోర్ట్ లేదు."
-          : "Geolocation is not supported by your browser.",
-      });
+  // Automatic Day 2 venue geolocation check-in when pass is opened
+  useEffect(() => {
+    if (!data || geoCheckedRef.current) return;
+    geoCheckedRef.current = true;
+
+    if (data.registration.attendance?.day2?.status === "present") {
+      setDay2AutoAttended(true);
       return;
     }
 
-    setCheckingIn(true);
-    setGeoCheckInMsg(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
@@ -194,38 +194,19 @@ function PassContent() {
               lng: pos.coords.longitude,
             }),
           });
-          const json = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            setGeoCheckInMsg({
-              type: "err",
-              text: json.error || "Check-in failed",
-            });
-          } else {
-            setGeoCheckInMsg({
-              type: "ok",
-              text: isTe
-                ? `రెండవ రోజు హాజరు నమోదైంది! (వేదిక నుండి ${json.distanceMeters}m)`
-                : `Marked Attended for Day 2! (Verified ${json.distanceMeters}m from venue)`,
-            });
+          if (res.ok || res.status === 409) {
+            setDay2AutoAttended(true);
           }
         } catch {
-          setGeoCheckInMsg({ type: "err", text: "Network error during check-in." });
-        } finally {
-          setCheckingIn(false);
+          // Silent fallback if offline or outside venue
         }
       },
-      (geoErr) => {
-        setCheckingIn(false);
-        setGeoCheckInMsg({
-          type: "err",
-          text:
-            geoErr.message ||
-            "Please allow location access to verify you are at the event venue.",
-        });
+      () => {
+        // Silent if location permission denied
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 8000 }
     );
-  }
+  }, [data]);
 
   const cardData: IdCardData | null = data
     ? {
@@ -298,34 +279,14 @@ function PassContent() {
               <CalendarPlus className="w-5 h-5" />{" "}
               {isTe ? "క్యాలెండర్‌కు జోడించు" : "Add to Calendar"}
             </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={checkingIn}
-              onClick={handleDay2GeoCheckIn}
-              className="font-telugu"
-            >
-              <MapPin className="w-5 h-5" />{" "}
-              {checkingIn
-                ? isTe
-                  ? "లొకేషన్ తనిఖీ చేస్తోంది..."
-                  : "Checking Location..."
-                : isTe
-                  ? "2వ రోజు హాజరు (లొకేషన్ ద్వారా)"
-                  : "Day 2 Venue Check-In"}
-            </Button>
           </div>
 
-          {geoCheckInMsg && (
-            <div
-              className={`max-w-lg mx-auto p-3 rounded-xl border text-sm text-center font-medium ${
-                geoCheckInMsg.type === "ok"
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                  : "bg-amber-50 border-amber-300 text-amber-900"
-              }`}
-            >
-              {geoCheckInMsg.text}
+          {day2AutoAttended && (
+            <div className="max-w-lg mx-auto p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm text-center font-semibold flex items-center justify-center gap-2 font-telugu">
+              <MapPin className="w-4 h-4 shrink-0" />
+              {isTe
+                ? "రెండవ రోజు హాజరు నమోదైంది (వేదిక లొకేషన్ ధృవీకరించబడింది)"
+                : "Day 2 Attendance Marked (Venue Location Verified)"}
             </div>
           )}
 
