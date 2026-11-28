@@ -1,8 +1,14 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 let adminApp: App | null = null;
+
+const FIREBASE_JWKS = createRemoteJWKSet(
+  new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+  )
+);
 
 export function hasFirebaseAdminConfig(): boolean {
   return Boolean(
@@ -11,6 +17,20 @@ export function hasFirebaseAdminConfig(): boolean {
         process.env.FIREBASE_CLIENT_EMAIL &&
         process.env.FIREBASE_PRIVATE_KEY)
   );
+}
+
+function getProjectId(): string {
+  if (process.env.FIREBASE_PROJECT_ID) {
+    return process.env.FIREBASE_PROJECT_ID.trim();
+  }
+  if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) {
+    return process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID.trim();
+  }
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const parsed = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    return parsed.project_id;
+  }
+  return "";
 }
 
 function getAdminApp(): App {
@@ -52,10 +72,6 @@ export function getAdminDb(): Firestore {
   return getFirestore(getAdminApp());
 }
 
-export function getAdminAuth(): Auth {
-  return getAuth(getAdminApp());
-}
-
 function parseEmailList(envVal: string | undefined): Set<string> {
   if (!envVal) return new Set();
   return new Set(
@@ -87,16 +103,26 @@ export async function verifyBearerRole(
   const idToken = authHeader.slice(7).trim();
   if (!idToken) return null;
 
+  const projectId = getProjectId();
+  if (!projectId) return null;
+
   try {
-    const decoded = await getAdminAuth().verifyIdToken(idToken);
-    const email = decoded.email || "";
+    const { payload } = await jwtVerify(idToken, FIREBASE_JWKS, {
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId,
+    });
+
+    const uid = typeof payload.sub === "string" ? payload.sub : "";
+    const email = typeof payload.email === "string" ? payload.email : "";
+    if (!uid || !email) return null;
+
     if (requiredRole === "admin") {
       if (!isAdminEmail(email)) return null;
-      return { uid: decoded.uid, email, role: "admin" };
+      return { uid, email, role: "admin" };
     }
     if (!isVolunteerEmail(email)) return null;
     return {
-      uid: decoded.uid,
+      uid,
       email,
       role: isAdminEmail(email) ? "admin" : "volunteer",
     };
