@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { CalendarPlus, Download, ExternalLink, MailCheck, Share2 } from "lucide-react";
+import { CalendarPlus, Download, ExternalLink, MailCheck, MapPin, Share2 } from "lucide-react";
 import { EVENT_CONFIG, type CategoryCode } from "../../../../event.config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -42,6 +42,10 @@ function PassContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
+  const [geoCheckInMsg, setGeoCheckInMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+  const [checkingIn, setCheckingIn] = useState(false);
   const [emailState, setEmailState] = useState<string | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   const emailTriggeredRef = useRef(false);
@@ -163,6 +167,66 @@ function PassContent() {
     URL.revokeObjectURL(url);
   }
 
+  function handleDay2GeoCheckIn() {
+    if (!data) return;
+    if (!navigator.geolocation) {
+      setGeoCheckInMsg({
+        type: "err",
+        text: isTe
+          ? "మీ బ్రౌజర్‌లో లొకేషన్ సపోర్ట్ లేదు."
+          : "Geolocation is not supported by your browser.",
+      });
+      return;
+    }
+
+    setCheckingIn(true);
+    setGeoCheckInMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch("/api/attendance/self-checkin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: data.registration.code,
+              token: data.registration.qrToken,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+            }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setGeoCheckInMsg({
+              type: "err",
+              text: json.error || "Check-in failed",
+            });
+          } else {
+            setGeoCheckInMsg({
+              type: "ok",
+              text: isTe
+                ? `రెండవ రోజు హాజరు నమోదైంది! (వేదిక నుండి ${json.distanceMeters}m)`
+                : `Marked Attended for Day 2! (Verified ${json.distanceMeters}m from venue)`,
+            });
+          }
+        } catch {
+          setGeoCheckInMsg({ type: "err", text: "Network error during check-in." });
+        } finally {
+          setCheckingIn(false);
+        }
+      },
+      (geoErr) => {
+        setCheckingIn(false);
+        setGeoCheckInMsg({
+          type: "err",
+          text:
+            geoErr.message ||
+            "Please allow location access to verify you are at the event venue.",
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
   const cardData: IdCardData | null = data
     ? {
         code: data.registration.code,
@@ -234,7 +298,36 @@ function PassContent() {
               <CalendarPlus className="w-5 h-5" />{" "}
               {isTe ? "క్యాలెండర్‌కు జోడించు" : "Add to Calendar"}
             </Button>
+
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={checkingIn}
+              onClick={handleDay2GeoCheckIn}
+              className="font-telugu"
+            >
+              <MapPin className="w-5 h-5" />{" "}
+              {checkingIn
+                ? isTe
+                  ? "లొకేషన్ తనిఖీ చేస్తోంది..."
+                  : "Checking Location..."
+                : isTe
+                  ? "2వ రోజు హాజరు (లొకేషన్ ద్వారా)"
+                  : "Day 2 Venue Check-In"}
+            </Button>
           </div>
+
+          {geoCheckInMsg && (
+            <div
+              className={`max-w-lg mx-auto p-3 rounded-xl border text-sm text-center font-medium ${
+                geoCheckInMsg.type === "ok"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                  : "bg-amber-50 border-amber-300 text-amber-900"
+              }`}
+            >
+              {geoCheckInMsg.text}
+            </div>
+          )}
 
           {downloadMsg && (
             <div className="max-w-lg mx-auto p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm text-center font-medium">

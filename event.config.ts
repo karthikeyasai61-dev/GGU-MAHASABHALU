@@ -55,6 +55,11 @@ export const EVENT_CONFIG = {
       "https://maps.google.com/?q=Godavari+Global+University+Rajamahendravaram+Andhra+Pradesh", // Placeholder: replace with exact Google Maps share link
     googleMapsEmbedUrl:
       "https://www.google.com/maps?q=Godavari+Global+University+Rajamahendravaram+Andhra+Pradesh&output=embed", // Placeholder: replace with exact embed URL
+    coordinates: {
+      lat: 17.0586, // Placeholder: verify exact GGU campus latitude
+      lng: 81.8687, // Placeholder: verify exact GGU campus longitude
+      radiusMeters: 500, // Allowed check-in radius around venue
+    },
   },
   contacts: [
     {
