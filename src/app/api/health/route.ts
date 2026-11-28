@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasFirebaseAdminConfig } from "@/lib/firebase-admin";
 
-export const runtime = "nodejs";
-
 export async function GET() {
   return NextResponse.json({
     ok: true,
