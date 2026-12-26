@@ -170,7 +170,7 @@ export default function HomePage() {
             {CATEGORIES.map((cat) => (
               <Link
                 key={cat.code}
-                href={`/register?category=${cat.code}`}
+                href={`/register?category=${cat.slug}`}
                 className="group rounded-2xl bg-white border-2 border-[#C8962E]/60 p-5 hover:border-[#B3202A] hover:shadow-md transition-all flex flex-col justify-between gap-3"
               >
                 <div>

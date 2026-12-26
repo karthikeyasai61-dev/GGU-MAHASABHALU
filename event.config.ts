@@ -89,6 +89,7 @@ export type CategoryCode = "STU" | "OST" | "GST" | "TCH" | "OTC" | "SCH";
 
 export interface CategoryMeta {
   code: CategoryCode;
+  slug: string;
   englishLabel: string;
   teluguLabel: string;
   description: string;
@@ -98,13 +99,15 @@ export interface CategoryMeta {
 export const CATEGORIES: CategoryMeta[] = [
   {
     code: "STU",
-    englishLabel: "Own-College Student",
-    teluguLabel: "స్వయం కళాశాల విద్యార్థి",
+    slug: "ggu-students",
+    englishLabel: "GGU Students",
+    teluguLabel: "జి.జి.యు విద్యార్థులు",
     description: `Students of ${EVENT_CONFIG.ownColleges.join(", ")}`,
     teluguDescription: "గోదావరి గ్లోబల్ యూనివర్సిటీ విద్యార్థులు",
   },
   {
     code: "OST",
+    slug: "other-college-students",
     englishLabel: "Other-College Student",
     teluguLabel: "ఇతర కళాశాల విద్యార్థి",
     description: "Students from other colleges & universities",
@@ -112,6 +115,7 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     code: "GST",
+    slug: "guests",
     englishLabel: "Guest / Delegate",
     teluguLabel: "అతిథి / ప్రతినిధి",
     description: "Writers, artists, scholars, media & international delegates",
@@ -119,13 +123,15 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     code: "TCH",
-    englishLabel: "Own-College Faculty",
-    teluguLabel: "స్వయం కళాశాల అధ్యాపకులు",
+    slug: "ggu-faculty",
+    englishLabel: "GGU Faculty",
+    teluguLabel: "జి.జి.యు అధ్యాపకులు",
     description: `Faculty of ${EVENT_CONFIG.ownColleges.join(", ")}`,
     teluguDescription: "గోదావరి గ్లోబల్ యూనివర్సిటీ అధ్యాపకులు",
   },
   {
     code: "OTC",
+    slug: "other-college-faculty",
     englishLabel: "Other-College Faculty",
     teluguLabel: "ఇతర కళాశాల అధ్యాపకులు",
     description: "Faculty & researchers from other institutions",
@@ -133,6 +139,7 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     code: "SCH",
+    slug: "school-groups",
     englishLabel: "School Group (via Teacher)",
     teluguLabel: "పాఠశాల బృందం (ఉపాధ్యాయుని ద్వారా)",
     description: `One group pass for up to ${EVENT_CONFIG.maxSchoolGroupStudents} students + teachers`,
@@ -143,3 +150,13 @@ export const CATEGORIES: CategoryMeta[] = [
 export const CATEGORY_MAP: Record<CategoryCode, CategoryMeta> = Object.fromEntries(
   CATEGORIES.map((c) => [c.code, c])
 ) as Record<CategoryCode, CategoryMeta>;
+
+export function resolveCategoryParam(param: string | null): CategoryCode | null {
+  if (!param) return null;
+  const trimmed = param.trim();
+  const upper = trimmed.toUpperCase() as CategoryCode;
+  if (CATEGORY_MAP[upper]) return upper;
+  const lower = trimmed.toLowerCase();
+  const bySlug = CATEGORIES.find((c) => c.slug === lower);
+  return bySlug ? bySlug.code : null;
+}

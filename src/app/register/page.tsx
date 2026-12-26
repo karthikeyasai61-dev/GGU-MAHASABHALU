@@ -1,9 +1,15 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { CATEGORIES, CATEGORY_MAP, EVENT_CONFIG, type CategoryCode } from "../../../event.config";
+import {
+  CATEGORIES,
+  CATEGORY_MAP,
+  EVENT_CONFIG,
+  resolveCategoryParam,
+  type CategoryCode,
+} from "../../../event.config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
@@ -28,10 +34,23 @@ function RegisterContent() {
   const { lang } = useLanguage();
   const isTe = lang === "te";
 
-  const initialCat = searchParams.get("category") as CategoryCode | null;
-  const [category, setCategory] = useState<CategoryCode | null>(
-    initialCat && CATEGORY_MAP[initialCat] ? initialCat : null
-  );
+  const rawCatParam = searchParams.get("category");
+  const resolvedCat = resolveCategoryParam(rawCatParam);
+  const [category, setCategory] = useState<CategoryCode | null>(resolvedCat);
+
+  useEffect(() => {
+    setCategory(resolvedCat);
+    setError(null);
+  }, [resolvedCat]);
+
+  useEffect(() => {
+    if (category) {
+      const meta = CATEGORY_MAP[category];
+      document.title = `${isTe ? meta.teluguLabel : meta.englishLabel} | ${EVENT_CONFIG.englishTitle}`;
+    } else {
+      document.title = `${isTe ? "నమోదు" : "Register"} | ${EVENT_CONFIG.englishTitle}`;
+    }
+  }, [category, isTe]);
 
   // Form fields
   const [name, setName] = useState("");
@@ -148,7 +167,11 @@ function RegisterContent() {
               <button
                 key={cat.code}
                 type="button"
-                onClick={() => setCategory(cat.code)}
+                onClick={() => {
+                  setError(null);
+                  setCategory(cat.code);
+                  router.replace(`/register?category=${cat.slug}`);
+                }}
                 className="text-left rounded-2xl bg-white border-2 border-[#C8962E]/70 p-5 hover:border-[#B3202A] hover:shadow-md transition-all cursor-pointer space-y-1.5"
               >
                 <div className="flex items-center justify-between">
@@ -181,6 +204,7 @@ function RegisterContent() {
                 onClick={() => {
                   setCategory(null);
                   setError(null);
+                  router.replace("/register");
                 }}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B3202A] hover:underline cursor-pointer mb-1 font-telugu"
               >
