@@ -46,7 +46,7 @@ function PassContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
-  const [day2AutoAttended, setDay2AutoAttended] = useState(false);
+  const [autoAttendedDay, setAutoAttendedDay] = useState<"day1" | "day2" | null>(null);
   const [emailState, setEmailState] = useState<string | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   const emailTriggeredRef = useRef(false);
@@ -169,15 +169,10 @@ function PassContent() {
     URL.revokeObjectURL(url);
   }
 
-  // Automatic Day 2 venue geolocation check-in when pass is opened
+  // Automatic Day 1 / Day 2 venue geolocation check-in when pass is opened
   useEffect(() => {
     if (!data || geoCheckedRef.current) return;
     geoCheckedRef.current = true;
-
-    if (data.registration.attendance?.day2?.status === "present") {
-      setDay2AutoAttended(true);
-      return;
-    }
 
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
 
@@ -194,8 +189,9 @@ function PassContent() {
               lng: pos.coords.longitude,
             }),
           });
-          if (res.ok || res.status === 409) {
-            setDay2AutoAttended(true);
+          const json = await res.json().catch(() => ({}));
+          if ((res.ok && !json.skipped) || res.status === 409) {
+            setAutoAttendedDay(json.day === "day1" ? "day1" : "day2");
           }
         } catch {
           // Silent fallback if offline or outside venue
@@ -281,12 +277,12 @@ function PassContent() {
             </Button>
           </div>
 
-          {day2AutoAttended && (
+          {autoAttendedDay && (
             <div className="max-w-lg mx-auto p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm text-center font-semibold flex items-center justify-center gap-2 font-telugu">
               <MapPin className="w-4 h-4 shrink-0" />
               {isTe
-                ? "రెండవ రోజు హాజరు నమోదైంది (వేదిక లొకేషన్ ధృవీకరించబడింది)"
-                : "Day 2 Attendance Marked (Venue Location Verified)"}
+                ? `${autoAttendedDay === "day1" ? "మొదటి రోజు" : "రెండవ రోజు"} హాజరు నమోదైంది (వేదిక లొకేషన్ ధృవీకరించబడింది)`
+                : `${autoAttendedDay === "day1" ? "Day 1" : "Day 2"} Attendance Marked (Venue Location Verified)`}
             </div>
           )}
 

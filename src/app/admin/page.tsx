@@ -40,6 +40,15 @@ export default function AdminPage() {
   const [editDetails, setEditDetails] = useState("");
   const [editFrom, setEditFrom] = useState("");
 
+  // Venue GPS Coordinates (Day 1 & Day 2)
+  const [d1Lat, setD1Lat] = useState(String(EVENT_CONFIG.venue.coordinates.lat));
+  const [d1Lng, setD1Lng] = useState(String(EVENT_CONFIG.venue.coordinates.lng));
+  const [d1Rad, setD1Rad] = useState(String(EVENT_CONFIG.venue.coordinates.radiusMeters));
+  const [d2Lat, setD2Lat] = useState(String(EVENT_CONFIG.venue.coordinates.lat));
+  const [d2Lng, setD2Lng] = useState(String(EVENT_CONFIG.venue.coordinates.lng));
+  const [d2Rad, setD2Rad] = useState(String(EVENT_CONFIG.venue.coordinates.radiusMeters));
+  const [activeTestDay, setActiveTestDay] = useState<"auto" | "day1" | "day2">("auto");
+
   useEffect(() => {
     if (!hasFirebaseClientConfig()) {
       setAuthReady(true);
@@ -73,12 +82,13 @@ export default function AdminPage() {
       setLoading(true);
       setBanner(null);
       try {
-        const [sumRes, regRes, audRes] = await Promise.all([
+        const [sumRes, regRes, audRes, venueRes] = await Promise.all([
           authFetch("/api/admin?view=summary"),
           authFetch(
             `/api/admin?view=registrations&category=${encodeURIComponent(categoryFilter)}&search=${encodeURIComponent(search)}&cursor=${encodeURIComponent(cursor)}`
           ),
           authFetch("/api/admin?view=audit"),
+          authFetch("/api/admin?view=venue"),
         ]);
 
         if (sumRes.status === 401 || sumRes.status === 403) {
@@ -94,6 +104,22 @@ export default function AdminPage() {
         const sumJson = await parseSafe(sumRes);
         const regJson = await parseSafe(regRes);
         const audJson = await parseSafe(audRes);
+        const venueJson = await parseSafe(venueRes);
+
+        if (venueJson.venue) {
+          const v = venueJson.venue;
+          if (v.day1) {
+            setD1Lat(String(v.day1.lat));
+            setD1Lng(String(v.day1.lng));
+            setD1Rad(String(v.day1.radiusMeters));
+          }
+          if (v.day2) {
+            setD2Lat(String(v.day2.lat));
+            setD2Lng(String(v.day2.lng));
+            setD2Rad(String(v.day2.radiusMeters));
+          }
+          if (v.activeTestDay) setActiveTestDay(v.activeTestDay);
+        }
 
         if (!regRes.ok && regJson.error) {
           setBanner(regJson.error);
@@ -221,6 +247,43 @@ export default function AdminPage() {
       setBanner(`Updated ${editing.code}`);
       loadDashboard();
     }
+  }
+
+  async function handleSaveVenue(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await authFetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_venue",
+        venue: {
+          day1: { lat: Number(d1Lat), lng: Number(d1Lng), radiusMeters: Number(d1Rad) },
+          day2: { lat: Number(d2Lat), lng: Number(d2Lng), radiusMeters: Number(d2Rad) },
+          activeTestDay,
+        },
+      }),
+    });
+    if (res.ok) {
+      setBanner(`Saved Venue Geo-Coordinates (Mode: ${activeTestDay.toUpperCase()}).`);
+    } else {
+      setBanner("Failed to save venue coordinates.");
+    }
+  }
+
+  function fillCurrentGps(target: "day1" | "day2" | "both") {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      if (target === "day1" || target === "both") {
+        setD1Lat(lat);
+        setD1Lng(lng);
+      }
+      if (target === "day2" || target === "both") {
+        setD2Lat(lat);
+        setD2Lng(lng);
+      }
+    });
   }
 
   if (!authReady) {
@@ -507,6 +570,58 @@ export default function AdminPage() {
             </form>
           </div>
         )}
+
+        {/* Venue Geo-Coordinates (Day 1 & Day 2) */}
+        <section className="no-print rounded-2xl bg-white border-2 border-[#C8962E] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[#7A1424]">
+                Automatic Location Attendance — Venue Coordinates (Day 1 &amp; Day 2)
+              </h2>
+              <p className="text-xs text-[#2A0E12]/70">
+                When attendees open their pass within this radius, they are automatically marked Attended.
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="secondary" onClick={() => fillCurrentGps("both")}>
+              Use My Current GPS for Testing
+            </Button>
+          </div>
+
+          <form onSubmit={handleSaveVenue} className="grid sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-2 p-3 rounded-xl bg-[#FBF4E4] border border-[#C8962E]/50">
+              <div className="text-xs font-bold text-[#7A1424]">DAY 1 COORDINATES</div>
+              <Input value={d1Lat} onChange={(e) => setD1Lat(e.target.value)} placeholder="Latitude" required />
+              <Input value={d1Lng} onChange={(e) => setD1Lng(e.target.value)} placeholder="Longitude" required />
+              <Input type="number" value={d1Rad} onChange={(e) => setD1Rad(e.target.value)} placeholder="Radius (m)" required />
+            </div>
+
+            <div className="space-y-2 p-3 rounded-xl bg-[#FBF4E4] border border-[#C8962E]/50">
+              <div className="text-xs font-bold text-[#7A1424]">DAY 2 COORDINATES</div>
+              <Input value={d2Lat} onChange={(e) => setD2Lat(e.target.value)} placeholder="Latitude" required />
+              <Input value={d2Lng} onChange={(e) => setD2Lng(e.target.value)} placeholder="Longitude" required />
+              <Input type="number" value={d2Rad} onChange={(e) => setD2Rad(e.target.value)} placeholder="Radius (m)" required />
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-[#7A1424] mb-1">
+                  Active Check-In Day
+                </label>
+                <Select
+                  value={activeTestDay}
+                  onChange={(e) => setActiveTestDay(e.target.value as "auto" | "day1" | "day2")}
+                >
+                  <option value="auto">Auto (Event Dates: Feb 13 &amp; 14)</option>
+                  <option value="day1">Test Day 1 Now</option>
+                  <option value="day2">Test Day 2 Now</option>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full">
+                Save Venue Coordinates
+              </Button>
+            </div>
+          </form>
+        </section>
 
         {/* Recent Audit Trail */}
         <section className="no-print space-y-2">

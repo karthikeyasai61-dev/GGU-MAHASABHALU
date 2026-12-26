@@ -62,8 +62,8 @@ export default function FindPassPage() {
         photoDataUrl: String(json.photoDataUrl || ""),
       });
 
-      // Automatic Day 2 venue geolocation check-in when pass is retrieved
-      if (reg.attendance?.day2?.status !== "present" && typeof navigator !== "undefined" && navigator.geolocation) {
+      // Automatic Day 1 / Day 2 venue geolocation check-in when pass is retrieved
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
             try {
@@ -77,11 +77,14 @@ export default function FindPassPage() {
                   lng: pos.coords.longitude,
                 }),
               });
-              if (res2.ok || res2.status === 409) {
+              const j2 = await res2.json().catch(() => ({}));
+              if ((res2.ok && !j2.skipped) || res2.status === 409) {
+                const dayLbl = j2.day === "day1" ? "Day 1" : "Day 2";
+                const dayTe = j2.day === "day1" ? "మొదటి రోజు" : "రెండవ రోజు";
                 setInfo(
                   isTe
-                    ? "రెండవ రోజు హాజరు ఆటోమేటిక్‌గా నమోదైంది!"
-                    : "Day 2 Attendance automatically marked (venue location verified)!"
+                    ? `${dayTe} హాజరు ఆటోమేటిక్‌గా నమోదైంది!`
+                    : `${dayLbl} Attendance automatically marked (venue location verified)!`
                 );
               }
             } catch {

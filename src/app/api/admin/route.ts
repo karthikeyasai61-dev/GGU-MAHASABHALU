@@ -102,6 +102,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ rows });
   }
 
+  if (view === "venue") {
+    const snap = await db.collection("settings").doc("venue").get();
+    return NextResponse.json({
+      venue: snap.exists ? snap.data() : null,
+    });
+  }
+
   return NextResponse.json({ error: "Unknown view" }, { status: 400 });
 }
 
@@ -427,6 +434,44 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ csv });
+  }
+
+  if (action === "save_venue") {
+    const venue = body?.venue as {
+      day1?: { lat?: number; lng?: number; radiusMeters?: number };
+      day2?: { lat?: number; lng?: number; radiusMeters?: number };
+      activeTestDay?: "auto" | "day1" | "day2";
+    };
+    if (!venue?.day1 || !venue?.day2) {
+      return NextResponse.json({ error: "Missing day1 or day2 coordinates" }, { status: 400 });
+    }
+    const nowIso = new Date().toISOString();
+    const payload = {
+      day1: {
+        lat: Number(venue.day1.lat),
+        lng: Number(venue.day1.lng),
+        radiusMeters: Math.max(50, Number(venue.day1.radiusMeters) || 500),
+      },
+      day2: {
+        lat: Number(venue.day2.lat),
+        lng: Number(venue.day2.lng),
+        radiusMeters: Math.max(50, Number(venue.day2.radiusMeters) || 500),
+      },
+      activeTestDay:
+        venue.activeTestDay === "day1" || venue.activeTestDay === "day2"
+          ? venue.activeTestDay
+          : "auto",
+      updatedAt: nowIso,
+      updatedBy: staff.email,
+    };
+    await db.collection("settings").doc("venue").set(payload, { merge: true });
+    await logAudit(db, {
+      action: "admin_edit",
+      code: null,
+      actor: staff.email,
+      details: { updated: "venue_coordinates", activeTestDay: payload.activeTestDay },
+    });
+    return NextResponse.json({ ok: true, venue: payload });
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
