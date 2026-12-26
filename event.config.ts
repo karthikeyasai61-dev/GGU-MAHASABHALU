@@ -52,12 +52,12 @@ export const EVENT_CONFIG = {
     fullAddress:
       "NH-16, Chaitanya Knowledge City, Rajamahendravaram, East Godavari District, Andhra Pradesh 533296", // Placeholder: verify PIN & exact address
     googleMapsUrl:
-      "https://maps.google.com/?q=Godavari+Global+University+Rajamahendravaram+Andhra+Pradesh", // Placeholder: replace with exact Google Maps share link
+      "https://maps.google.com/?q=17.071622407585917,81.8677506353237",
     googleMapsEmbedUrl:
-      "https://www.google.com/maps?q=Godavari+Global+University+Rajamahendravaram+Andhra+Pradesh&output=embed", // Placeholder: replace with exact embed URL
+      "https://www.google.com/maps?q=17.071622407585917,81.8677506353237&output=embed",
     coordinates: {
-      lat: 17.0586, // Placeholder: verify exact GGU campus latitude
-      lng: 81.8687, // Placeholder: verify exact GGU campus longitude
+      lat: 17.071622407585917,
+      lng: 81.8677506353237,
       radiusMeters: 500, // Allowed check-in radius around venue
     },
   },
